@@ -1,26 +1,16 @@
-# Wiki
-## 🏠 Home
-## 📝 Docs
-<details>
-<summary> 기획 </summary>
-<div markdown="1">
+# 📚 Wiki 목차
 
-- [[Proposal Report|_markdownname]]
-- [[UI Flow|_markdownname]]
-- [[User Flow|_markdownname]]
-- [[Flowchart|_markdownname]]
+## 🧭 개요
+- [🏠 Home](Home)
 
-</div>
-</details>
-<details>
+## 🚀 개발
+- [MVP 기능 정리](MVP-기능-정리)
+- [고도화 실험 기록](고도화-실험-기록)
 
-<summary> 🧾 Progress Report </summary>
-<div markdown="1">
+## 🧪 실험
+- [실험 기록 템플릿](Wiki-실험-템플릿)
 
-- [[1st Progress|_markdownname]]
-- [[2st Progress|_markdownname]]
-- [[3st Progress|_markdownname]]
-- [[4st Progress|_markdownname]]
-
-</div>
-</details>
+## 🔧 트러블슈팅
+- [트러블슈팅 - 빌드 실패](트러블슈팅-Build-실패)
+- [트러블슈팅 - AWS 배포 오류](트러블슈팅-AWS-배포-오류)
+- [트러블슈팅 - DB 연결 문제](트러블슈팅-DB-연결-문제)
