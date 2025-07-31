@@ -33,8 +33,10 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 [여러 가지 시도한 방법들과 각각의 결과]
 
 방법 1: weatherMapper가 null인지 확인
+
 결과: 
 <img width="455" height="393" alt="스크린샷 2025-07-31 144724" src="https://github.com/user-attachments/assets/803bb598-f14e-42e2-b378-b0441a1c3b0a" />
+
 그건 아닌 듯 하다.
 
 방법 2:
