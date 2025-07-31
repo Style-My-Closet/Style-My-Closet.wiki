@@ -54,8 +54,8 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
             .windSpeed(windSpeed)
             // !!!.isAlertTriggered(true)
             //!!! .alertType(AlertType.HEAVY_RAIN)
-            
             .build();
+
 
          isAlertTriggered,alertType 를 설정해주지 않았다..
 
