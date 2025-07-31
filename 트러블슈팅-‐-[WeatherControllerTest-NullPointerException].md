@@ -3,7 +3,7 @@
 관련 PR: #123
 🚨 문제 상황
 1. 문제 설명
-특정 객체가 null로 반환되어 NullPointerException 발생
+dummyList가 null로 반환되어 NullPointerException 발생
 
 🔍 원인 분석
 1. 당시 코드 작성 이유
@@ -35,16 +35,36 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 방법 1: weatherMapper가 null인지 확인
 
 결과: 
+
 <img width="455" height="393" alt="스크린샷 2025-07-31 144724" src="https://github.com/user-attachments/assets/803bb598-f14e-42e2-b378-b0441a1c3b0a" />
 
 그건 아닌 듯 하다.
 
-방법 2:
-결과: 
+방법 2: weather 필드 꼼꼼히 확인
+결과: Weather weather = Weather.builder()
+            .id(1L)
+            .forecastedAt(LocalDateTime.now().minusHours(3))
+            .forecastAt(LocalDateTime.now())
+            .location(location)
+            .skyStatus(Weather.SkyStatus.CLEAR)
+            .precipitation(precipitation)
+            .temperature(temperature)
+            .humidity(humidity)
+            .windSpeed(windSpeed)
+            // !!!.isAlertTriggered(true)
+            //!!! .alertType(AlertType.HEAVY_RAIN)
+            
+            .build();
+
+         isAlertTriggered,alertType 를 설정해주지 않았다..
 
 2. 최종 해결 방법
-[실제로 문제를 해결한 방법]
+방법 2
 
 🤔 회고
 1. 배운 점
-[이 문제를 통해 배운 것들]
+builder를 쓸 때 필드 일부를 실수로 기입안해도 빨간 줄이 안뜨나 보다. 조심해야겠다.
+그리고
+List<WeatherDto> dummyList = List.of(
+            weatherMapper.toDto(weather)
+        );  실제로 이 코드에 노란 줄 경고로 nullPointerException이 있었다. 노란 줄 또한 무시하지 않는 습관을 길러야 겠다.
