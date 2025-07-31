@@ -41,6 +41,7 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 그건 아닌 듯 하다.
 
 방법 2: weather 필드 꼼꼼히 확인
+
 결과: Weather weather = Weather.builder()
             .id(1L)
             .forecastedAt(LocalDateTime.now().minusHours(3))
