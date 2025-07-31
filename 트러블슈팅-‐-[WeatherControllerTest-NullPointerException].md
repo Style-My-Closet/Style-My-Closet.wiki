@@ -32,34 +32,18 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 1. 시도한 해결 방법들
 [여러 가지 시도한 방법들과 각각의 결과]
 
-방법 1: weatherMapper가 null인지 확인
+방법 1: weatherMapper.toDto 디버그
 
 결과: 
 
 <img width="455" height="393" alt="스크린샷 2025-07-31 144724" src="https://github.com/user-attachments/assets/803bb598-f14e-42e2-b378-b0441a1c3b0a" />
 
-그건 아닌 듯 하다.
+일단은 잘 모르겠다.
 
 방법 2: weather 필드 꼼꼼히 확인
 
-결과: Weather weather = Weather.builder()
-            .id(1L)
-            .forecastedAt(LocalDateTime.now().minusHours(3))
-            .forecastAt(LocalDateTime.now())
-            .location(location)
-            .skyStatus(Weather.SkyStatus.CLEAR)
-            .precipitation(precipitation)
-            .temperature(temperature)
-            .humidity(humidity)
-            .windSpeed(windSpeed)
-            // !!!.isAlertTriggered(true)
-            //!!! .alertType(AlertType.HEAVY_RAIN)
-            .build();
-
-
-         isAlertTriggered,alertType 를 설정해주지 않았다..
-
-
+결과: Builder 어노테이션 붙은 생성자에 id 에 값을 대입해주는 코드가 없어서 weather=  null -> dto = null 이 된거다.
+           
 2. 최종 해결 방법 
 
 방법 2
@@ -67,7 +51,7 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 🤔 회고
 
 1. 배운 점
-builder를 쓸 때 필드 일부를 실수로 기입안해도 빨간 줄이 안뜨나 보다. 조심해야겠다.
+id 값이 없으면 엔티티는 null 된다는 점을 주의 하자.
 그리고
 List<WeatherDto> dummyList = List.of(
             weatherMapper.toDto(weather)
