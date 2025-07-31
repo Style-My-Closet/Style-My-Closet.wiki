@@ -59,10 +59,13 @@ List.of(...)는 내부적으로 null 요소가 있으면 NullPointerException을
 
          isAlertTriggered,alertType 를 설정해주지 않았다..
 
-2. 최종 해결 방법
+
+2. 최종 해결 방법 
+
 방법 2
 
 🤔 회고
+
 1. 배운 점
 builder를 쓸 때 필드 일부를 실수로 기입안해도 빨간 줄이 안뜨나 보다. 조심해야겠다.
 그리고
