@@ -101,6 +101,14 @@
 > 호출 시점 | 네트워크 연결 없음 | 내부적으로 DNS 조회 등 발생 가능
 > 인코딩 | 안전함 (정확한 인코딩 유지) | 일부 파라미터 깨질 수 있음
 
+> 상황 | 추천 방식
+> -- | --
+> 간단한 파일 다운로드 | URL.openStream()
+> 보안/인증/헤더 처리가 필요한 경우 | HttpClient + URI
+> Spring 환경 테스트[String으로 URL을 만들면 직접 인코딩을 해야 함(추가 조사 필요)] | RestTemplate + URI
+> Presigned URL 접근 | Redirect 또는 HttpClient
+
+
 
 # 2. 향후 개선 계획 (To-Do)
 
