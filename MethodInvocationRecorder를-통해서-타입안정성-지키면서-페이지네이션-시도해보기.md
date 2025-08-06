@@ -10,7 +10,7 @@
 3. TypedSort
 4. ExampleMatcher
 
-'''
+```java
 import org.springframework.data.util.MethodInvocationRecorder;
 import java.util.function.Function;
 
@@ -81,7 +81,7 @@ public record FollowListResponse<T>(
         return lastFollow.getId().toString();
     }
 }
-'''
+```
 
 ----
 
@@ -93,7 +93,7 @@ Order에서는 무조건 String이 들어가는데, String이면 타입안정성
 Sort sort = Sort.by(QFollow.follow.createdAt.getMetadata().getName()); 이걸로 한다면? 
 근데 DTO나 매퍼에서 QFollow이거 사용해도되나? -> 이게 가능좋은 해법인것 같은데? 
 
-```
+```java
 public final class FollowFields {
     public static final String CREATED_AT = QFollow.follow.createdAt.getMetadata().getName();
     public static final String ID = QFollow.follow.id.getMetadata().getName();
