@@ -30,4 +30,52 @@ enum FollowCursorField {
 세부 동작은 별도의 전략 객체에 위임하는 구조가 바람직합니다.
 
 
+## 예시 
+```java
+// Strategy interface
+public interface CursorFieldStrategy<T extends Comparable<T>> {
+    Path<T> path();
+    T parse(String rawCursor);
+    T extract(Follow instance);
+    BooleanExpression buildPredicate(Direction direction, String cursor);
+}
+
+// Strategy record
+public record DefaultCursorFieldStrategy<T extends Comparable<T>>(
+    ComparableExpressionBase<T> path,
+    Function<String, T> parser,
+    Function<Follow, T> extractor
+) implements CursorFieldStrategy<T> {
+    public T parse(String rawCursor) { return parser.apply(rawCursor); }
+    public T extract(Follow instance) { return extractor.apply(instance); }
+    public BooleanExpression buildPredicate(Direction direction, String cursor) {
+        T parsed = parse(cursor);
+        return direction == Direction.ASC ? path.gt(parsed) : path.lt(parsed);
+    }
+}
+
+// Enum registry
+public enum FollowCursorField {
+    CREATED_AT(new DefaultCursorFieldStrategy<>(
+        QFollow.follow.createdAt,
+        Instant::parse,
+        Follow::getCreatedAt
+    )),
+    ID(new DefaultCursorFieldStrategy<>(
+        QFollow.follow.id,
+        Long::parseLong,
+        Follow::getId
+    ));
+
+    private final CursorFieldStrategy<?> strategy;
+    public CursorFieldStrategy<?> strategy() { return strategy; }
+
+    public static FollowCursorField from(String sortBy) {
+        return Arrays.stream(values())
+            .filter(f -> f.strategy.path().getMetadata().getName().equals(sortBy))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("지원하지 않는 정렬 필드: " + sortBy));
+    }
+}
+```
 
