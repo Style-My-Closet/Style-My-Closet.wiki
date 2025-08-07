@@ -224,3 +224,6 @@ public class LoggingCursorStrategy<T extends Comparable<T>> implements CursorFie
 - 복잡하거나 비즈니스 로직이 섞인 전략 → 직접 구현체 생성
 - `interface + default`는 편리하지만 안전성과 역할 분리에 유의해야 함
 """
+
+
+[기본적인 것이지만, 커서가 null이면 정렬조건을 null로 밖으면 그냥 통과합니다.]
