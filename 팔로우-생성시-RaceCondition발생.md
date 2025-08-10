@@ -55,11 +55,197 @@ validateFollowAlreadyExist → save 사이에 다른 트랜잭션이 끼어들 �
 - CyclicBarrier: "모두 모이면 함께 출발" + 여러 라운드 재사용, 라운드를 반복해 경합 강도를 높여보고 싶은 경우에 유리
 - CompletableFuture + startGate: 비동기 합성의 장점 + 동시 출발 보장 결합
 
+```java
+package com.stylemycloset.follow.concurrency;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.stylemycloset.IntegrationTestSupport;
+import com.stylemycloset.follow.dto.request.FollowCreateRequest;
+import com.stylemycloset.follow.entity.Follow;
+import com.stylemycloset.follow.exception.FollowAlreadyExist;
+import com.stylemycloset.follow.repository.FollowRepository;
+import com.stylemycloset.follow.service.FollowService;
+import com.stylemycloset.user.entity.User;
+import com.stylemycloset.user.repository.UserRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+
+/**
+ * 하나의 파일에
+ *  - CountDownLatch (ready/startGate/done)
+ *  - CyclicBarrier (라운드 반복)
+ *  - CompletableFuture + startGate
+ *  테스트를 모두 담은 템플릿.
+ *
+ * 주의: @Test 메서드에 @Transactional 금지!
+ */
+class FollowConcurrencyTemplateTest extends IntegrationTestSupport {
+
+  @Autowired FollowService followService;
+  @Autowired FollowRepository followRepository;
+  @Autowired UserRepository userRepository;
+
+  private ExecutorService pool;
+  private User follower;
+  private User followee;
+
+  @BeforeEach
+  void setUp() {
+    follower = userRepository.save(new User("팔로워", "f@test.com", "pw"));
+    followee = userRepository.save(new User("팔로이", "e@test.com", "pw"));
+    // 풀 크기는 시도 횟수 이상 권장
+    pool = Executors.newFixedThreadPool(32);
+  }
+
+  @AfterEach
+  void tearDown() {
+    followRepository.deleteAll();
+    userRepository.deleteAll();
+    pool.shutdownNow();
+  }
+
+  private FollowCreateRequest req() {
+    return new FollowCreateRequest(followee.getId(), follower.getId());
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 1) CountDownLatch: 가장 재현성이 높고 제어가 쉬운 "정확한 동시 출발" 기본 패턴
+  // ─────────────────────────────────────────────────────────────────────────────
+  @Test
+  @DisplayName("Latch: 동시에 같은 팔로우 생성 → 결국 1개만 남아야 함")
+  void concurrentCreate_withLatch() throws Exception {
+    int attempts = 24;
+
+    CountDownLatch ready = new CountDownLatch(attempts);  // 모두 대기선에 섰는지
+    CountDownLatch startGate = new CountDownLatch(1);     // 동시에 출발 신호
+    CountDownLatch done = new CountDownLatch(attempts);   // 종료 동기화
+
+    AtomicInteger success = new AtomicInteger();
+    AtomicInteger duplicates = new AtomicInteger();
+
+    List<Future<?>> futures = new ArrayList<>(attempts);
+    for (int i = 0; i < attempts; i++) {
+      futures.add(pool.submit(() -> {
+        try {
+          ready.countDown();
+          startGate.await();                // 출발 신호 기다림
+          followService.startFollowing(req());
+          success.incrementAndGet();
+        } catch (FollowAlreadyExist | DataIntegrityViolationException e) {
+          duplicates.incrementAndGet();
+        } catch (InterruptedException ignored) {
+        } finally {
+          done.countDown();
+        }
+      }));
+    }
+
+    // 정확히 동시에 출발시키기
+    ready.await();
+    startGate.countDown();
+    done.await();
+
+    // 예외 전파(있으면 여기서 터짐)
+    for (Future<?> f : futures) f.get();
+
+    // 검증: 결국 DB에는 1행만
+    List<Follow> rows = followRepository.findAll();
+    assertThat(rows).hasSize(1);
+    assertThat(success.get() + duplicates.get()).isEqualTo(attempts);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 2) CyclicBarrier: "모두 모이면 함께 출발" + 여러 라운드 재사용
+  //    라운드를 반복해 경합 강도를 높여보고 싶은 경우에 유리
+  // ─────────────────────────────────────────────────────────────────────────────
+  @Test
+  @DisplayName("Barrier: 라운드를 반복하며 동시에 생성 시도 → 결국 1개만 남아야 함")
+  void concurrentCreate_withBarrier_multiRounds() throws Exception {
+    int parties = 20;      // 참가자 수
+    int rounds = 3;        // 라운드 반복 횟수
+    CyclicBarrier barrier = new CyclicBarrier(parties);
+    AtomicInteger success = new AtomicInteger();
+    AtomicInteger duplicates = new AtomicInteger();
+
+    List<Future<?>> futures = new ArrayList<>(parties);
+    for (int i = 0; i < parties; i++) {
+      futures.add(pool.submit(() -> {
+        for (int r = 1; r <= rounds; r++) {
+          try {
+            // 모든 참가자가 여기 도착할 때까지 대기 → 동시에 통과
+            barrier.await();
+            followService.startFollowing(req());
+            success.incrementAndGet();
+          } catch (FollowAlreadyExist | DataIntegrityViolationException e) {
+            duplicates.incrementAndGet();
+          } catch (InterruptedException | BrokenBarrierException ignored) {
+          }
+        }
+      }));
+    }
+
+    for (Future<?> f : futures) f.get();
+
+    List<Follow> rows = followRepository.findAll();
+    assertThat(rows).hasSize(1);
+    assertThat(success.get() + duplicates.get()).isEqualTo(parties * rounds);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 3) CompletableFuture + startGate: 비동기 합성의 장점 + 동시 출발 보장 결합
+  // ─────────────────────────────────────────────────────────────────────────────
+  @Test
+  @DisplayName("CompletableFuture + startGate: 동시에 생성 → 결국 1개만 남아야 함")
+  void concurrentCreate_withCompletableFuture_startGate() {
+    int attempts = 24;
+
+    CountDownLatch ready = new CountDownLatch(attempts);
+    CountDownLatch startGate = new CountDownLatch(1);
+
+    AtomicInteger success = new AtomicInteger();
+    AtomicInteger duplicates = new AtomicInteger();
+
+    List<CompletableFuture<Void>> futures = new ArrayList<>(attempts);
+    for (int i = 0; i < attempts; i++) {
+      futures.add(CompletableFuture.runAsync(() -> {
+        try {
+          ready.countDown();
+          startGate.await();                // 정확한 동시 출발
+          followService.startFollowing(req());
+          success.incrementAndGet();
+        } catch (FollowAlreadyExist | DataIntegrityViolationException e) {
+          duplicates.incrementAndGet();
+        } catch (InterruptedException ignored) {
+        }
+      }, pool));
+    }
+
+    try {
+      // 모두 준비될 때까지
+      ready.await();
+      // 동시에 출발!
+      startGate.countDown();
+      // 전부 끝날 때까지
+      CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+    } catch (InterruptedException ignored) {
+      Thread.currentThread().interrupt();
+    }
+
+    List<Follow> rows = followRepository.findAll();
+    assertThat(rows).hasSize(1);
+    assertThat(success.get() + duplicates.get()).isEqualTo(attempts);
+  }
+}
+
+```
 
 
 
 
-
-
-
-## 개선안
+## 결론
