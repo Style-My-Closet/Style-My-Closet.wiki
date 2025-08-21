@@ -11,4 +11,4 @@
       AND ABS(l.longitude - :lon) < 0.1
     LIMIT 1
 """, nativeQuery = true)   
-널널하게 ±0.001 정도 오차 허용하였다. 
+널널하게 ±0.01 정도 오차 허용하였다. 
